@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Меню — А ты где? Бургерная</title><meta name="description" content="Меню бургерной «А ты где?» с калькулятором калорий, белков, жиров и углеводов."><link rel="icon" href="img/logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Manrope:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<header class="top"><div class="top-in"><a class="brand" href="index.html"><img src="img/logo.png" alt="">А ты где?</a><nav class="nav"><a href="index.html">Главная</a><a href="menu.html" aria-current="page">Меню</a><a href="about.html">О заведении</a></nav></div></header>
+<div class="notice"><span>Цены, вес и КБЖУ в таблице пока тестовые. Замените их данными из технологических карт и уберите эту плашку.</span></div>
+
+<div class="bar"><div class="bar-in" id="tabs"></div></div>
+<div class="filters" id="filters"></div>
+
+<div class="layout">
+  <main id="menu"></main>
+
+  <aside class="calc" id="calc" aria-label="Калькулятор КБЖУ">
+    <button class="sum-toggle" id="toggle" aria-expanded="false">
+      <span>Мой заказ: <b id="miniKcal">0 ккал</b></span><span id="chev">Развернуть</span>
+    </button>
+    <div class="calc-body">
+      <h2>Мой заказ</h2>
+      <div class="total"><b id="kcal">0</b><span>ккал</span></div>
+      <label class="goal">Цель на приём пищи
+        <input type="number" id="goal" value="700" min="100" step="50"> ккал
+      </label>
+      <div class="prog"><i id="bar"></i></div>
+      <div class="hint" id="hint"></div>
+      <div class="macros">
+        <div style="border-color:var(--p)"><b id="tp">0</b><span>белки, г</span></div>
+        <div style="border-color:var(--f)"><b id="tf">0</b><span>жиры, г</span></div>
+        <div style="border-color:var(--c)"><b id="tc">0</b><span>углеводы, г</span></div>
+      </div>
+      <div class="share" id="share" title="Доля калорий из белков, жиров и углеводов">
+        <i style="background:var(--p)"></i><i style="background:var(--f)"></i><i style="background:var(--c)"></i>
+      </div>
+      <div class="sumline"><span>Сумма</span><b id="rub">0 ₽</b></div>
+      <ul class="items" id="items"></ul>
+      <button class="clear" id="clear">Очистить заказ</button>
+    </div>
+  </aside>
+</div>
+
+<script>
+// Ссылка на опубликованную Google Таблицу (лист «menu», формат CSV).
+const SHEET_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTM9v_d1R8DwSuW3IJyJpqjqtKot2BGjg9cbe3rsfyfz24whu3f2lEh-CTyDSkyKA/pub?gid=1532983316&single=true&output=csv';
+
+// Запасное меню: показывается, если таблица недоступна или пуста.
+// k — ккал, p — белки, f — жиры, c — углеводы на порцию. Обновляйте его раз в месяц.
+const BACKUP = [{"id": 1, "cat": "Бургеры", "name": "А ты где?", "desc": "Соус коул слоу, салат айсберг, томат свежий, котлета, бекон жареный, сыр чеддер, перец халапеньо, лук красный.", "price": null, "w": 290, "k": null, "p": null, "f": null, "c": null, "photo": "burger.jpg", "veg": false, "show": true, "bun": "белая", "fill": "котлета", "spicy": true, "kid": false, "adds": true}, {"id": 2, "cat": "Бургеры", "name": "Без Б…", "desc": "Салат айсберг, руккола, томат свежий, котлета, сыр чеддер, соус 1000 островов, огурец свежий.", "price": null, "w": 220, "k": null, "p": null, "f": null, "c": null, "photo": "burger.jpg", "veg": false, "show": true, "bun": "без булочки", "fill": "котлета", "spicy": false, "kid": false, "adds": true}, {"id": 3, "cat": "Бургеры", "name": "Любовь зла", "desc": "Соус тар-тар, салат айсберг, хэшбраун, грибы жареные, сыр чеддер, огурец свежий.", "price": null, "w": 280, "k": null, "p": null, "f": null, "c": null, "photo": "burger.jpg", "veg": false, "show": true, "bun": "белая", "fill": "картофельная котлета", "spicy": false, "kid": false, "adds": true}, {"id": 4, "cat": "Бургеры", "name": "Без Б с курицей", "desc": "Салат айсберг, руккола, томат свежий, куриное филе, сыр чеддер, соус 1000 островов, огурец свежий.", "price": null, "w": 220, "k": null, "p": null, "f": null, "c": null, "photo": "burger.jpg", "veg": false, "show": true, "bun": "без булочки", "fill": "курица", "spicy": false, "kid": false, "adds": true}, {"id": 5, "cat": "Бургеры", "name": "Что-то в этом есть", "desc": "Соус белый шаурма, салат айсберг, котлета, сыр моцарелла, сыр рокфорти с плесенью, сыр чеддер, сыр пармезан, перец халапеньо.", "price": null, "w": 280, "k": null, "p": null, "f": null, "c": null, "photo": "burger.jpg", "veg": false, "show": true, "bun": "белая", "fill": "котлета", "spicy": true, "kid": false, "adds": true}, {"id": 6, "cat": "Бургеры", "name": "Чао белла", "desc": "Соус песто, салат айсберг, котлета, сыр моцарелла, пепперони, сыр пармезан, соус пицца.", "price": null, "w": 280, "k": null, "p": null, "f": null, "c": null, "photo": "burger.jpg", "veg": false, "show": true, "bun": "белая", "fill": "котлета", "spicy": false, "kid": false, "adds": true}, {"id": 7, "cat": "Бургеры", "name": "Цыпа моя", "desc": "Соус пармеджано, руккола, томат свежий, куриное филе, огурец свежий, соус устричный.", "price": null, "w": 300, "k": null, "p": null, "f": null, "c": null, "photo": "burger.jpg", "veg": false, "show": true, "bun": "белая", "fill": "курица", "spicy": false, "kid": false, "adds": true}, {"id": 8, "cat": "Бургеры", "name": "Черная цыпа", "desc": "Соус 1000 островов, салат айсберг, куриное филе, сыр чеддер, ананас консервированный, перец халапеньо.", "price": null, "w": 260, "k": null, "p": null, "f": null, "c": null, "photo": "burger.jpg", "veg": false, "show": true, "bun": "черная", "fill": "курица", "spicy": true, "kid": false, "adds": true}, {"id": 9, "cat": "Бургеры", "name": "Блэк лук", "desc": "Соус барбекю, салат айсберг, луковые кольца, котлета, бекон жареный, перец печеный, лук карамельный, сыр чеддер, перец халапеньо.", "price": null, "w": 340, "k": null, "p": null, "f": null, "c": null, "photo": "burger.jpg", "veg": false, "show": true, "bun": "черная", "fill": "котлета", "spicy": true, "kid": false, "adds": true}, {"id": 10, "cat": "Бургеры", "name": "Уснул на пляже", "desc": "Соус устричный, руккола, котлета, заправка BBQ, перец печеный, сыр чеддер.", "price": null, "w": 280, "k": null, "p": null, "f": null, "c": null, "photo": "burger.jpg", "veg": false, "show": true, "bun": "черная", "fill": "котлета", "spicy": false, "kid": false, "adds": true}, {"id": 11, "cat": "Бургеры", "name": "Я не в теме", "desc": "Соус творожный, руккола, томат свежий, котлета, креветки жареные, сыр чеддер, соус устричный.", "price": null, "w": 300, "k": null, "p": null, "f": null, "c": null, "photo": "burger.jpg", "veg": false, "show": true, "bun": "черная", "fill": "котлета", "spicy": false, "kid": false, "adds": true}, {"id": 12, "cat": "Бургеры", "name": "Я не такой", "desc": "Соус тар-тар, руккола, томат свежий, креветки жареные, соус шаурма, огурец свежий, томаты вяленые.", "price": null, "w": 220, "k": null, "p": null, "f": null, "c": null, "photo": "burger.jpg", "veg": false, "show": true, "bun": "черная", "fill": "", "spicy": false, "kid": false, "adds": true}, {"id": 13, "cat": "Салаты", "name": "Салат с курицей", "desc": "Салат айсберг, соус для салата с курицей, гренки, томаты черри, жареная куриная грудка, пармезан.", "price": null, "w": 195, "k": null, "p": null, "f": null, "c": null, "photo": "", "veg": false, "show": true, "bun": "", "fill": "", "spicy": false, "kid": false, "adds": false}, {"id": 14, "cat": "Салаты", "name": "Салат с креветками", "desc": "Салат айсберг, руккола, огурец свежий, томаты черри, томаты вяленые, соус 1000 островов, креветки жареные, пармезан.", "price": null, "w": 170, "k": null, "p": null, "f": null, "c": null, "photo": "", "veg": false, "show": true, "bun": "", "fill": "", "spicy": false, "kid": false, "adds": false}, {"id": 15, "cat": "Салаты", "name": "Салат томаты черри с красным луком", "desc": "Томаты черри, красный лук, соус бальзамический.", "price": null, "w": 140, "k": null, "p": null, "f": null, "c": null, "photo": "", "veg": false, "show": true, "bun": "", "fill": "", "spicy": false, "kid": false, "adds": false}, {"id": 16, "cat": "Снеки", "name": "Картофель фри", "desc": "Картофель фри, соль морская.", "price": null, "w": 100, "k": null, "p": null, "f": null, "c": null, "photo": "", "veg": false, "show": true, "bun": "", "fill": "", "spicy": false, "kid": false, "adds": false}, {"id": 17, "cat": "Снеки", "name": "Фирменный фри", "desc": "Картофельные дольки, пармезан.", "price": null, "w": 120, "k": null, "p": null, "f": null, "c": null, "photo": "", "veg": false, "show": true, "bun": "", "fill": "", "spicy": false, "kid": false, "adds": false}, {"id": 18, "cat": "Снеки", "name": "Луковые кольца", "desc": "Луковые кольца.", "price": null, "w": 100, "k": null, "p": null, "f": null, "c": null, "photo": "", "veg": false, "show": true, "bun": "", "fill": "", "spicy": false, "kid": false, "adds": false}, {"id": 19, "cat": "Снеки", "name": "Сырные палочки", "desc": "Сырные палочки.", "price": null, "w": 140, "k": null, "p": null, "f": null, "c": null, "photo": "", "veg": false, "show": true, "bun": "", "fill": "", "spicy": false, "kid": false, "adds": false}, {"id": 20, "cat": "Снеки", "name": "Куриные крылья", "desc": "Куриные крылья.", "price": null, "w": 190, "k": null, "p": null, "f": null, "c": null, "photo": "", "veg": false, "show": true, "bun": "", "fill": "", "spicy": false, "kid": false, "adds": false}, {"id": 21, "cat": "Снеки", "name": "Наггетсы куриные", "desc": "Куриные наггетсы.", "price": null, "w": 114, "k": null, "p": null, "f": null, "c": null, "photo": "", "veg": false, "show": true, "bun": "", "fill": "", "spicy": false, "kid": false, "adds": false}, {"id": 22, "cat": "Снеки", "name": "Ведро гвоздей", "desc": "Хлеб бородинский, чесночное масло, соль морская.", "price": null, "w": 200, "k": null, "p": null, "f": null, "c": null, "photo": "", "veg": false, "show": true, "bun": "", "fill": "", "spicy": false, "kid": false, "adds": false}, {"id": 23, "cat": "Снеки", "name": "Креветки в панировке", "desc": "Креветки в панировке.", "price": null, "w": 145, "k": null, "p": null, "f": null, "c": null, "photo": "", "veg": false, "show": true, "bun": "", "fill": "", "spicy": false, "kid": false, "adds": false}, {"id": 24, "cat": "Снеки", "name": "Пивная тарелка", "desc": "Картофель фри, луковые кольца, куриные крылья, ведро гвоздей.", "price": null, "w": 680, "k": null, "p": null, "f": null, "c": null, "photo": "", "veg": false, "show": true, "bun": "", "fill": "", "spicy": false, "kid": false, "adds": false}, {"id": 25, "cat": "Бургеры", "name": "Без вариантов", "desc": "Двойная котлета из мраморной говядины, сыр чеддер, бекон, томат, солёный огурец, соус гриль, кетчуп.", "price": 730, "w": 390, "k": null, "p": null, "f": null, "c": null, "photo": "burger.jpg", "veg": false, "show": true, "bun": "белая", "fill": "котлета", "spicy": false, "kid": false, "adds": true}, {"id": 26, "cat": "Бургеры", "name": "Хотбургер", "desc": "Котлета из мраморной говядины, сыр чеддер, морковь по-корейски, солёный огурец, перец халапеньо, соус горчичный, кетчуп.", "price": 440, "w": 320, "k": null, "p": null, "f": null, "c": null, "photo": "burger.jpg", "veg": false, "show": true, "bun": "белая", "fill": "котлета", "spicy": true, "kid": false, "adds": true}, {"id": 27, "cat": "Бургеры", "name": "Нет, не слипнется!", "desc": "Котлета из мраморной говядины, сыр чеддер, сыр рокфорти, томат, огурец, соус творожный, соус вишнево-бальзамический.", "price": 520, "w": 285, "k": null, "p": null, "f": null, "c": null, "photo": "burger.jpg", "veg": false, "show": false, "bun": "белая", "fill": "котлета", "spicy": false, "kid": false, "adds": true}, {"id": 28, "cat": "Бургеры", "name": "Грех и орех", "desc": "Куриное филе, сыр чеддер, огурец, салат айсберг, перец халапеньо, соус ореховый.", "price": 410, "w": 250, "k": null, "p": null, "f": null, "c": null, "photo": "burger.jpg", "veg": false, "show": true, "bun": "черная", "fill": "курица", "spicy": true, "kid": false, "adds": true}, {"id": 29, "cat": "Бургеры", "name": "Котлетка в отпуске", "desc": "Наггетсы, солёный огурец, салат айсберг, кетчуп, сырный соус.", "price": 320, "w": 235, "k": null, "p": null, "f": null, "c": null, "photo": "burger.jpg", "veg": false, "show": true, "bun": "белая", "fill": "", "spicy": false, "kid": false, "adds": true}, {"id": 30, "cat": "Горячее", "name": "Деревенский картофель и курица", "desc": "Куриное филе, картофельные дольки, соус сливочно-чесночный, жареный хрустящий лук.", "price": 310, "w": 225, "k": null, "p": null, "f": null, "c": null, "photo": "", "veg": false, "show": true, "bun": "", "fill": "", "spicy": false, "kid": false, "adds": false}];
+
+const ADDONS_CSV = '';   // ссылка на опубликованный лист «добавки» (CSV); пока пусто, добавок нет
+const BACKUP_ADDONS = [];
+let MENU = [], CATS = [], ADDONS = BACKUP_ADDONS;   // заполняются в setMenu()
+
+// Разбор CSV: учитывает кавычки, запятые и переносы строк внутри ячеек.
+function parseCSV(text){
+  const rows = []; let row = [], cell = '', q = false;
+  text = text.replace(/^\uFEFF/, '');
+  for(let i = 0; i < text.length; i++){
+    const ch = text[i];
+    if(q){
+      if(ch === '"'){ if(text[i+1] === '"'){ cell += '"'; i++; } else q = false; }
+      else cell += ch;
+    } else if(ch === '"') q = true;
+    else if(ch === ','){ row.push(cell); cell = ''; }
+    else if(ch === '\n' || ch === '\r'){
+      if(ch === '\r' && text[i+1] === '\n') i++;
+      row.push(cell); rows.push(row); row = []; cell = '';
+    } else cell += ch;
+  }
+  if(cell || row.length){ row.push(cell); rows.push(row); }
+  return rows;
+}
+
+// Превращает строки таблицы в блюда. Колонки ищутся по названиям из первой строки.
+function rowsToMenu(rows){
+  const head = rows[0].map(h => h.trim().toLowerCase());
+  for(const need of ['категория','название','цена']) if(!head.includes(need)) throw new Error('нет колонки «' + need + '»');
+  const norm = v => String(v || '').trim().toLowerCase().replace(/ё/g, 'е');
+  const num = v => { const x = parseFloat(String(v || '').replace(/\s/g, '').replace(',', '.')); return (String(v || '').trim() === '' || isNaN(x)) ? null : x; };
+  return rows.slice(1).map(r => {
+    const g = name => { const i = head.indexOf(name); return i < 0 ? '' : (r[i] || '').trim(); };
+    return { cat:g('категория'), name:g('название'), desc:g('описание'), price:num(g('цена')), w:num(g('вес')),
+      k:num(g('ккал')), p:num(g('белки')), f:num(g('жиры')), c:num(g('углеводы')), photo:g('фото'),
+      veg:norm(g('без мяса')) === 'да', show:norm(g('показывать')) !== 'нет',
+      bun:norm(g('булочка')), fill:norm(g('начинка')),
+      spicy:norm(g('острое')) === 'да', kid:norm(g('детское')) === 'да', adds:norm(g('добавки')) === 'да' };
+  }).filter(d => d.cat && d.name).map((d, i) => ({ ...d, id: i + 1 }));
+}
+
+// Категории берутся из таблицы в порядке первого появления.
+function setMenu(list){
+  MENU = list.filter(d => d.show);
+  CATS = [...new Set(MENU.map(d => d.cat))];
+  state.lines = [];
+  if(state.cat !== 'Все' && !CATS.includes(state.cat)) state.cat = 'Все';
+}
+
+function rowsToAddons(rows){
+  const head = rows[0].map(h => h.trim().toLowerCase());
+  if(!head.includes('название')) throw new Error('нет колонки «название»');
+  const num = v => { const x = parseFloat(String(v || '').replace(/\s/g, '').replace(',', '.')); return (String(v || '').trim() === '' || isNaN(x)) ? null : x; };
+  return rows.slice(1).map(r => {
+    const g = n => { const i = head.indexOf(n); return i < 0 ? '' : (r[i] || '').trim(); };
+    return { name:g('название'), price:num(g('цена')), w:num(g('вес')), k:num(g('ккал')), p:num(g('белки')), f:num(g('жиры')), c:num(g('углеводы')),
+      show:g('показывать').toLowerCase() !== 'нет' };
+  }).filter(a => a.name && a.show).map((a, i) => ({ ...a, id: i + 1 }));
+}
+
+async function fetchRows(url){
+  const res = await fetch(url, { cache:'no-cache' });
+  if(!res.ok) throw new Error('HTTP ' + res.status);
+  return parseCSV(await res.text());
+}
+
+async function loadMenu(){
+  try{
+    const list = rowsToMenu(await fetchRows(SHEET_CSV));
+    if(!list.length) throw new Error('в таблице нет блюд');
+    setMenu(list); document.body.dataset.menu = 'sheet';
+  }catch(err){ console.warn('Таблица меню недоступна, показано запасное меню:', err); document.body.dataset.menu = 'backup'; }
+  if(ADDONS_CSV){
+    try{ ADDONS = rowsToAddons(await fetchRows(ADDONS_CSV)); }catch(err){ console.warn('Добавки недоступны:', err); }
+  }
+  renderAll();
+}
+
+// Фильтры бургеров: внутри группы «или», между группами «и».
+const BUNS  = [['белая','Белая булочка'], ['черная','Черная булочка'], ['без булочки','Без булочки']];
+const FILLS = [['котлета','С котлетой'], ['курица','С курицей'], ['картофельная котлета','С картофельной котлетой']];
+const state = { cat:'Все', bun:new Set(), fill:new Set(), kid:false, lines:[] };
+const flip = (set, key) => set.has(key) ? set.delete(key) : set.add(key);
+const matches = d => (!state.bun.size || state.bun.has(d.bun)) && (!state.fill.size || state.fill.has(d.fill)) && (!state.kid || d.kid);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function renderTabs(){
+  $('tabs').innerHTML = ['Все', ...CATS].map(c =>
+    `<button class="tab" data-cat="${esc(c)}" aria-pressed="${state.cat===c}">${esc(c)}</button>`).join('');
+}
+
+function renderFilters(){
+  const chip = (attr, key, label, on) => `<button class="chip" data-${attr}="${esc(key)}" aria-pressed="${on}">${label}</button>`;
+  const any = state.bun.size || state.fill.size || state.kid;
+  $('filters').innerHTML =
+    '<span class="flabel">Булочка</span>' + BUNS.map(([k,l]) => chip('bun', k, l, state.bun.has(k))).join('') +
+    '<span class="fsep"></span><span class="flabel">Начинка</span>' + FILLS.map(([k,l]) => chip('fill', k, l, state.fill.has(k))).join('') +
+    '<span class="fsep"></span>' + chip('kid', '1', 'Для детей', state.kid) +
+    (any ? '<button class="reset" data-reset>Сбросить</button>' : '');
+}
+
+function dishHtml(d){
+  const adds = d.adds ? ADDONS : [];
+  return `<article class="dish">
+    ${d.photo ? `<img class="thumb" src="img/${esc(d.photo)}" alt="${esc(d.name)}" loading="lazy" onerror="this.remove()">` : ''}
+    <div class="info">
+      <h3>${esc(d.name)}${d.spicy ? `<span class="tag hot" title="Острое"><svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="7.5" cy="9" rx="2.4" ry="6.2" transform="rotate(45 7.5 9)"/><path d="M11.8 3.2l1.4-1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>острое</span>` : ''}${d.veg ? '<span class="tag">без мяса</span>' : ''}${d.kid ? '<span class="tag kid">для детей</span>' : ''}</h3>
+      <p class="desc">${esc(d.desc)}</p>
+      <div class="kbzhu">${d.k == null ? '<span>КБЖУ уточняется</span>' : `<b>${d.k} ккал</b>
+        <span><i style="background:var(--p)"></i>Б ${d.p ?? 0}</span><span><i style="background:var(--f)"></i>Ж ${d.f ?? 0}</span><span><i style="background:var(--c)"></i>У ${d.c ?? 0}</span>`}${d.w != null ? `<span>${d.w} г</span>` : ''}</div>
+      ${adds.length ? `<details class="adds"><summary>Добавки</summary>${adds.map(a =>
+        `<label><input type="checkbox" data-addon="${a.id}">${esc(a.name)}<span>${a.price != null ? '+' + a.price + ' ₽' : ''}</span></label>`).join('')}</details>` : ''}
+    </div>
+    <div class="side"><span class="price" data-base="${d.price ?? ''}">${d.price != null ? d.price + ' ₽' : ''}</span>
+      <button class="add" data-add="${d.id}" aria-label="Добавить в заказ: ${esc(d.name)}">В заказ</button></div>
+  </article>`;
+}
+
+function renderMenu(){
+  let html = '';
+  for(const cat of CATS){
+    if(state.cat !== 'Все' && state.cat !== cat) continue;
+    const dishes = MENU.filter(d => d.cat === cat && matches(d));
+    if(dishes.length) html += `<h2 class="cat-title">${esc(cat)}</h2>` + dishes.map(dishHtml).join('');
+  }
+  $('menu').innerHTML = html || '<p class="empty">По этим фильтрам блюд нет. Снимите часть фильтров или выберите другую категорию.</p>';
+}
+
+// В заказе строки: блюдо + выбранные добавки + количество
+function addLine(id, adds){
+  const key = id + ':' + adds.join(',');
+  const ex = state.lines.find(l => l.key === key);
+  if(ex) ex.q++; else state.lines.push({ key, id:+id, adds, q:1 });
+}
+
+function renderCalc(){
+  const t = {k:0,p:0,f:0,c:0,rub:0}, rows = []; let missing = 0;
+  for(const l of state.lines){
+    const d = MENU.find(x => x.id === l.id), as = l.adds.map(i => ADDONS.find(a => a.id === i)).filter(Boolean);
+    for(const x of [d, ...as]){
+      if(x.k == null) missing++;
+      t.k += (x.k||0)*l.q; t.p += (x.p||0)*l.q; t.f += (x.f||0)*l.q; t.c += (x.c||0)*l.q; t.rub += (x.price||0)*l.q;
+    }
+    rows.push(`<li><span class="n">${esc(d.name)}${as.length ? `<small>+ ${as.map(a => esc(a.name)).join(', ')}</small>` : ''}</span><span class="qty">
+      <button data-dec="${esc(l.key)}" aria-label="Убрать одну порцию">−</button>${l.q}<button data-inc="${esc(l.key)}" aria-label="Добавить порцию">+</button></span></li>`);
+  }
+  $('items').innerHTML = rows.join('') || '<li class="empty">Пока пусто. Добавьте блюдо из меню.</li>';
+  $('kcal').textContent = t.k; $('miniKcal').textContent = t.k + ' ккал'; $('rub').textContent = t.rub + ' ₽';
+  $('tp').textContent = t.p; $('tf').textContent = t.f; $('tc').textContent = t.c;
+  const goal = Math.max(+$('goal').value || 0, 1);
+  $('bar').style.width = Math.min(t.k/goal*100, 100) + '%';
+  $('hint').className = 'hint' + (t.k > goal ? ' over' : '');
+  $('hint').textContent = (!t.k ? '' : t.k > goal ? `Выше цели на ${t.k-goal} ккал` : `До цели осталось ${goal-t.k} ккал`) +
+    (missing ? ' Для части блюд нет данных КБЖУ, итог неполный.' : '');
+  // белки и углеводы дают по 4 ккал на грамм, жиры по 9
+  const e = [t.p*4, t.f*9, t.c*4], sum = e[0]+e[1]+e[2] || 1;
+  [...$('share').children].forEach((el,i) => el.style.width = (e[i]/sum*100) + '%');
+}
+
+// цена на карточке растёт при выборе добавок
+function updatePrice(card){
+  const p = card.querySelector('.price'); if(!p || p.dataset.base === '') return;
+  const extra = [...card.querySelectorAll('[data-addon]:checked')].reduce((s, x) => s + (ADDONS.find(a => a.id === +x.dataset.addon)?.price || 0), 0);
+  p.textContent = (+p.dataset.base + extra) + ' ₽';
+}
+
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if(!b) return;
+  const ds = b.dataset;
+  if('cat' in ds){ state.cat = ds.cat; renderTabs(); renderMenu(); }
+  else if('bun' in ds){ flip(state.bun, ds.bun); renderFilters(); renderMenu(); }
+  else if('fill' in ds){ flip(state.fill, ds.fill); renderFilters(); renderMenu(); }
+  else if('kid' in ds){ state.kid = !state.kid; renderFilters(); renderMenu(); }
+  else if('reset' in ds){ state.bun.clear(); state.fill.clear(); state.kid = false; renderFilters(); renderMenu(); }
+  else if('add' in ds){
+    const card = b.closest('article'), boxes = [...card.querySelectorAll('[data-addon]')];
+    addLine(ds.add, boxes.filter(x => x.checked).map(x => +x.dataset.addon).sort((a,b) => a-b));
+    boxes.forEach(x => x.checked = false); updatePrice(card); renderCalc();
+  } else if('inc' in ds){ state.lines.find(l => l.key === ds.inc).q++; renderCalc(); }
+  else if('dec' in ds){ const l = state.lines.find(l => l.key === ds.dec); if(--l.q <= 0) state.lines.splice(state.lines.indexOf(l), 1); renderCalc(); }
+});
+document.addEventListener('change', ev => { if(ev.target.dataset.addon) updatePrice(ev.target.closest('article')); });
+
+$('goal').addEventListener('input', renderCalc);
+$('clear').addEventListener('click', () => { state.lines = []; renderCalc(); });
+$('toggle').addEventListener('click', () => {
+  const open = $('calc').classList.toggle('open');
+  $('toggle').setAttribute('aria-expanded', open);
+  $('chev').textContent = open ? 'Свернуть' : 'Развернуть';
+});
+
+function renderAll(){ renderTabs(); renderFilters(); renderMenu(); renderCalc(); }
+
+setMenu(BACKUP); renderAll();   // сразу показываем запасное меню
+loadMenu();                     // затем подменяем его данными из таблицы
+</script>
+<footer><a href="https://www.instagram.com/burgerbar_atigde" target="_blank" rel="noopener">Instagram</a> · А ты где? Бургерная, Екатеринбург</footer>
+</body></html>

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>А ты где? Бургерная — Екатеринбург</title><meta name="description" content="Бургерная «А ты где?» в Екатеринбурге: адреса, график работы и меню с калькулятором калорий."><link rel="icon" href="img/logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Manrope:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<header class="top"><div class="top-in"><a class="brand" href="index.html"><img src="img/logo.png" alt="">А ты где?</a><nav class="nav"><a href="index.html" aria-current="page">Главная</a><a href="menu.html">Меню</a><a href="about.html">О заведении</a></nav></div></header>
+<section class="hero"><div class="hero-in"><img src="img/logo.png" alt="А ты где? Бургерная">
+<div><div class="stripes"><i></i><i></i><i></i></div><h1>А ты где?</h1><span class="word">Бургерная</span>
+<p>Бургеры в Екатеринбурге. В меню можно собрать заказ и посмотреть калории, белки, жиры и углеводы.</p>
+<div class="btns"><a class="btn" href="menu.html">Смотреть меню</a><a class="btn ghost" id="delivery" href="#" hidden>Заказать в Яндекс Доставке</a><a class="btn ghost" href="https://www.instagram.com/burgerbar_atigde" target="_blank" rel="noopener">Instagram</a></div></div></div></section>
+<section class="wrap"><h2>Где нас найти</h2><ul class="points">
+<!-- График работы: впишите в пустой <span class="hrs"> нужной точки, например Вс–Чт 11:00–00:00, Пт–Сб 11:00–01:00 -->
+<li><b>Гагарина, 16</b><span class="hrs"></span></li>
+<li><b>Малышева, 43</b><span class="hrs"></span></li>
+<li><b>Малышева, 29</b><span class="hrs"></span></li>
+<li><b>Луначарского, 139</b><span class="hrs"></span></li>
+<li><b>Шварца, 17</b><span class="hrs"></span></li>
+</ul></section>
+<script>
+const DELIVERY = '';   // ссылка на Яндекс Доставку; пока пусто, кнопка скрыта
+if(DELIVERY){ const a = document.getElementById('delivery'); a.href = DELIVERY; a.hidden = false; }
+</script>
+<footer><a href="https://www.instagram.com/burgerbar_atigde" target="_blank" rel="noopener">Instagram</a> · А ты где? Бургерная, Екатеринбург</footer>
+</body></html>
